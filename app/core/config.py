@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -5,9 +7,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Translation-Linkage Service"
     APP_ENV: str = "development"
-    # Sync Postgres driver (psycopg2). Override via .env for real DBs; tests
-    # override the get_session dependency, so this URL is never connected to
-    # during pytest — it only needs to be a well-formed URL at import time.
+    # The official book list. The API loads it into memory at startup, so
+    # updating the list means editing this file and redeploying.
+    BOOKS_CSV: Path = Path(__file__).resolve().parents[2] / "data" / "books.csv"
+    # Postgres, kept for alembic and for later features that write data (user
+    # ratings and reports). The API does not connect to it yet.
     DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/trans_resolver"
     # Comma-separated browser origins allowed to call the API (the static
     # frontend). Defaults to the Vite dev server; set the real site in prod.
