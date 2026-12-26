@@ -30,6 +30,8 @@ Press **Enter** or click 查詢 to submit.
 
 ## Run locally
 
+Needs [uv](https://docs.astral.sh/uv/) and Node.js.
+
 ```bash
 uv run uvicorn app.main:app --reload      # API at http://localhost:8000
 
@@ -43,7 +45,7 @@ editing the list, restart the API to see the change.
 
 Try `/docs` (Swagger UI) or:
 ```bash
-curl 'http://localhost:8000/resolve?title=原子習慣'
+curl -G 'http://localhost:8000/resolve' --data-urlencode 'title=原子習慣'
 curl 'http://localhost:8000/resolve?title=Atomic+Habits'
 curl 'http://localhost:8000/resolve?title=James+Clear'
 ```
@@ -63,6 +65,6 @@ uv run pytest --cov=app --cov-report=term-missing
 - **API** on Render, from the `render.yaml` Blueprint. In the Render dashboard,
   set `CORS_ORIGINS` to the Pages site address.
 
-To add or fix books, edit `data/books.csv` and push; the API redeploys with the
-new list. The free Render API sleeps when idle, so the first search after a
+To add or fix books, edit `data/books.csv`; once the change reaches `main`, the
+API redeploys with the new list. The free Render API sleeps when idle, so the first search after a
 while can take up to a minute.
