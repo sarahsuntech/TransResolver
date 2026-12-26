@@ -4,23 +4,11 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run alembic upgrade head && uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # The book list (data/books.csv) is loaded into memory at startup: no
+    # database to provision. Editing the CSV and pushing redeploys the list.
+    startCommand: uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
     envVars:
-      - key: DATABASE_URL
-        fromDatabase:
-          name: trans-resolver-db
-          property: connectionString
-
-  - type: web
-    name: transresolver
-    runtime: python
-    plan: free
-    buildCommand: pip install uv && uv sync --frozen --no-dev
-    startCommand: uv run streamlit run streamlit_app.py --server.port $PORT --server.address 0.0.0.0
-    envVars:
-      - key: API_URL
-        value: https://trans-resolver-api.onrender.com
-
-databases:
-  - name: trans-resolver-db
-    plan: free
+      # Static frontend origin(s), comma-separated, e.g.
+      # https://example.pages.dev,https://example.com — set in the Render dashboard.
+      - key: CORS_ORIGINS
+        sync: false
