@@ -81,7 +81,7 @@ function originalCard(d: ResolveResponse): HTMLElement {
   return el("article", { class: "card with-cover" }, img, info);
 }
 
-function editionCard(ed: ZhEdition): HTMLElement {
+function editionCard(ed: ZhEdition, showOriginal: boolean): HTMLElement {
   return el(
     "article",
     { class: "card" },
@@ -91,6 +91,7 @@ function editionCard(ed: ZhEdition): HTMLElement {
       el("h2", { text: ed.title || "—" }),
       field("中文作者", ed.author || "—"),
       field("語言", "繁體中文"),
+      showOriginal ? field("原文", ed.original_title || "—") : null,
       ed.isbn ? el("p", { class: "caption", text: `中文 ISBN：${ed.isbn}` }) : null,
       linkButton("📖 在博客來查看", ed.booktw_url),
     ),
@@ -109,11 +110,17 @@ function render(d: ResolveResponse) {
 
   // Reverse lookup: original title/author → zh-TW editions
   if (d.zh_editions?.length) {
-    resultEl.append(
-      banner("success", `找到 ${d.zh_editions.length} 個繁體中文版本`),
-      el("p", { class: "caption", text: `原文：${d.original_title ?? ""} · ${d.original_author ?? ""}` }),
-      ...d.zh_editions.map(editionCard),
-    );
+    // An author search can return editions of several originals: then each
+    // card names its own original instead of one shared caption.
+    const originals = new Set(d.zh_editions.map((ed) => ed.original_title));
+    const several = originals.size > 1;
+    resultEl.append(banner("success", `找到 ${d.zh_editions.length} 個繁體中文版本`));
+    if (!several) {
+      resultEl.append(
+        el("p", { class: "caption", text: `原文：${d.original_title ?? ""} · ${d.original_author ?? ""}` }),
+      );
+    }
+    resultEl.append(...d.zh_editions.map((ed) => editionCard(ed, several)));
     return;
   }
 

@@ -32,7 +32,7 @@ def client():
             # Unlinked rows first: they must never hide a linked match.
             Edition(language="zh-TW", title="沼澤女孩（未核對）", author="某作者"),
             Edition(language="zh-TW", title="只有中文的書", author="某作者"),
-            Edition(language="zh-TW", title="沼澤女孩", author="迪莉婭·歐文斯",
+            Edition(language="zh-TW", title="沼澤女孩", author="迪莉婭‧歐文斯",
                     isbn="9789861363926", work_id=crawdads.id),
             Edition(language="zh-TW", title="檢查表:不犯錯的祕密武器", author="葛文德",
                     isbn="9789862165195", work_id=checklist.id),
@@ -72,7 +72,35 @@ def test_original_title_or_author_finds_all_editions(client, params):
     assert len(data["zh_editions"]) == 2
 
 
-@pytest.mark.parametrize("title", ["某本不存在的書", "只有中文的書", "No Such Book"])
+@pytest.mark.parametrize("params", [
+    {"title": "葛文德"}, {"author": "葛文德"}, {"title": "葛文"},
+])
+def test_chinese_author_finds_their_editions(client, params):
+    data = _get(client, **params)
+    assert data["status"] == "resolved"
+    assert data["original_title"] == "The Checklist Manifesto"
+    assert len(data["zh_editions"]) == 2
+
+
+@pytest.mark.parametrize("name", ["迪莉婭‧歐文斯", "迪莉婭·歐文斯", "迪莉婭・歐文斯", "迪莉婭歐文斯", "歐文斯"])
+def test_chinese_author_ignores_middle_dot_style(client, name):
+    data = _get(client, title=name)
+    assert data["status"] == "resolved"
+    assert data["original_title"] == "Where the Crawdads Sing"
+
+
+def test_each_edition_names_its_original(client):
+    data = _get(client, title="葛文德")
+    assert {e["original_title"] for e in data["zh_editions"]} == {"The Checklist Manifesto"}
+
+
+def test_chinese_title_wins_over_author(client):
+    """A Chinese title match returns the single original, not an author list."""
+    data = _get(client, title="沼澤女孩")
+    assert data["zh_editions"] is None
+
+
+@pytest.mark.parametrize("title", ["某本不存在的書", "只有中文的書", "No Such Book", "某作者"])
 def test_unlisted_book_is_no_match(client, title):
     assert _get(client, title=title)["status"] == "no_match"
 
