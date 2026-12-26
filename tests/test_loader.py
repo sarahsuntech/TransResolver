@@ -43,3 +43,14 @@ def test_load_books_dedupes_same_original(session, tmp_path):
 def test_load_books_missing_file(session, tmp_path):
     with pytest.raises(FileNotFoundError):
         loader.load_books(session, str(tmp_path / "does_not_exist.csv"))
+
+
+def test_official_book_list_loads_and_resolves():
+    """The real data/books.csv loads into the in-memory DB the API serves."""
+    from app.core.config import settings
+    from app.core.database import build_books_engine
+    from sqlmodel import Session
+
+    engine = build_books_engine(settings.BOOKS_CSV)
+    with Session(engine) as s:
+        assert s.exec(select(Work).where(Work.original_title.like("Atomic Habits%"))).first()

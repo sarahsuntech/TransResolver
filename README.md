@@ -30,18 +30,22 @@ Press **Enter** or click 查詢 to submit.
 
 ## Run locally
 
+Needs [uv](https://docs.astral.sh/uv/) and Node.js.
+
 ```bash
-cp .env.example .env          # set DATABASE_URL
-brew services start postgresql@16   # or: docker compose up -d
-uv run alembic upgrade head   # apply migrations
-uv run python -m app.seed     # dev-only: load data/books.csv
 uv run uvicorn app.main:app --reload      # API at http://localhost:8000
-uv run streamlit run streamlit_app.py     # frontend at http://localhost:8501
+
+cd frontend
+cp .env.example .env.local    # points the site at the local API
+npm install && npm run dev    # site at http://localhost:5173
 ```
+
+No database needed: the API reads `data/books.csv` when it starts. After
+editing the list, restart the API to see the change.
 
 Try `/docs` (Swagger UI) or:
 ```bash
-curl 'http://localhost:8000/resolve?title=原子習慣'
+curl -G 'http://localhost:8000/resolve' --data-urlencode 'title=原子習慣'
 curl 'http://localhost:8000/resolve?title=Atomic+Habits'
 curl 'http://localhost:8000/resolve?title=James+Clear'
 ```
@@ -53,17 +57,14 @@ uv run pytest
 uv run pytest --cov=app --cov-report=term-missing
 ```
 
-## Deploy (Render + Streamlit Cloud)
+## Deploy (Cloudflare Pages + Render)
 
-`render.yaml` is a Blueprint: a free web service (runs `alembic upgrade head`
-then uvicorn) plus a free Postgres. `DATABASE_URL` is injected automatically;
-`config.py` normalizes Render's `postgres://` scheme to `postgresql+psycopg2://`.
+- **Site** (`frontend/`) on Cloudflare Pages: build command `npm run build`,
+  output folder `dist`, root folder `frontend`. Set `VITE_API_URL` to the
+  Render API URL.
+- **API** on Render, from the `render.yaml` Blueprint. In the Render dashboard,
+  set `CORS_ORIGINS` to the Pages site address.
 
-1. Push to GitHub, create a Render Blueprint from this repo.
-2. `app.seed` is blocked in production (`APP_ENV=production`). To load data,
-   run from your local machine pointing at the Render DB URL:
-   ```bash
-   DATABASE_URL=<render-db-url> uv run python -m app.seed
-   ```
-3. Frontend: deploy `streamlit_app.py` to Streamlit Community Cloud and set
-   `API_URL` to the Render API URL.
+To add or fix books, edit `data/books.csv`; once the change reaches `main`, the
+API redeploys with the new list. The free Render API sleeps when idle, so the first search after a
+while can take up to a minute.
