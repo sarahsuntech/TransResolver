@@ -6,6 +6,7 @@ export interface ZhEdition {
   author?: string | null;
   isbn?: string | null;
   booktw_url?: string | null;
+  original_title?: string | null;
 }
 
 export interface ResolveResponse {
