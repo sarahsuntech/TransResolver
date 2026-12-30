@@ -94,6 +94,17 @@ def test_each_edition_names_its_original(client):
     assert {e["original_title"] for e in data["zh_editions"]} == {"The Checklist Manifesto"}
 
 
+def test_english_title_with_chinese_author_box(client):
+    data = _get(client, title="Checklist", author="葛文德")
+    assert data["status"] == "resolved"
+    assert data["original_title"] == "The Checklist Manifesto"
+
+
+def test_english_author_editions_also_name_their_original(client):
+    data = _get(client, author="Atul Gawande")
+    assert all(e["original_title"] == "The Checklist Manifesto" for e in data["zh_editions"])
+
+
 def test_chinese_title_wins_over_author(client):
     """A Chinese title match returns the single original, not an author list."""
     data = _get(client, title="沼澤女孩")
